@@ -1,0 +1,3 @@
+{ "name": "Briefing", "short_name": "Briefing", "start_url": "./", "display": "standalone",
+  "background_color": "#0f2233", "theme_color": "#0f2233",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }] }

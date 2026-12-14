@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Briefing">
+<meta name="theme-color" content="#0f2233">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Test briefing</title>
+<style>
+  :root { --bg:#0f2233; --card:#17324a; --ink:#f3f6f9; --dim:#9fb3c6; --accent:#ffb547; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:17px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, sans-serif;
+         padding: max(20px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); }
+  .wrap { max-width:520px; margin:0 auto; }
+  h1 { font-size:24px; margin:4px 0 2px; }
+  .sub { color:var(--dim); margin:0 0 22px; font-size:15px; }
+  .time { display:flex; justify-content:space-between; color:var(--dim); font-variant-numeric:tabular-nums; font-size:15px; }
+  input[type=range] { width:100%; margin:8px 0 4px; accent-color:var(--accent); height:28px; }
+  .controls { display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:12px; margin:18px 0 14px; }
+  button { font:inherit; color:var(--ink); background:var(--card); border:0; border-radius:20px; cursor:pointer; }
+  button:active { transform:scale(.97); }
+  .ctl { height:110px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+  .ctl b { font-size:34px; line-height:1; }
+  .ctl span { font-size:14px; color:var(--dim); }
+  .play { background:var(--accent); color:#1b1b1b; }
+  .play b { font-size:44px; }
+  .play span { color:#3a2a00; }
+  .speed { width:100%; height:56px; font-size:17px; margin-bottom:22px; }
+  h2 { font-size:15px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; margin:0 0 10px; }
+  .parts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .part { height:58px; text-align:left; padding:0 14px; font-size:16px; border-radius:14px; }
+  .part.on { outline:3px solid var(--accent); }
+  .note { color:var(--dim); font-size:13px; margin-top:22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Test briefing</h1>
+  <p class="sub">Dummy content, 70 seconds. Only for testing the rewind.</p>
+
+  <audio id="a" src="briefing.m4a" preload="metadata" playsinline></audio>
+
+  <input id="seek" type="range" min="0" max="70" step="0.1" value="0" aria-label="Position">
+  <div class="time"><span id="cur">0:00</span><span id="dur">1:10</span></div>
+
+  <div class="controls">
+    <button class="ctl" id="back" aria-label="Back 15 seconds"><b>&#8634;</b><span>Back 15 s</span></button>
+    <button class="ctl play" id="play" aria-label="Play"><b id="pi">&#9654;</b><span id="pl">Play</span></button>
+    <button class="ctl" id="fwd" aria-label="Forward 15 seconds"><b>&#8635;</b><span>Forward 15 s</span></button>
+  </div>
+
+  <button class="speed" id="speed">Speed: 1x</button>
+
+  <h2>Jump to a part</h2>
+  <div class="parts" id="parts"></div>
+
+  <p class="note">Tip: once playing, you can lock the phone. The lock screen shows back and forward buttons too.</p>
+</div>
+
+<script>
+const PARTS = [
+  ["Start", 0], ["Marker 1", 6.39], ["Marker 2", 12.46], ["Marker 3", 18.88], ["Marker 4", 25.65],
+  ["Marker 5", 32.22], ["Marker 6", 38.63], ["Marker 7", 46.69], ["Marker 8", 56.06], ["End", 68.28]
+];
+const SKIP = 15, SPEEDS = [1, 1.25, 1.5], KEY = "briefing-test-pos";
+const a = document.getElementById("a"), seek = document.getElementById("seek");
+const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+const partsEl = document.getElementById("parts");
+PARTS.forEach(([name, t], i) => {
+  const b = document.createElement("button");
+  b.className = "part"; b.textContent = name; b.dataset.i = i;
+  b.onclick = () => { a.currentTime = t; if (a.paused) a.play(); };
+  partsEl.appendChild(b);
+});
+
+function jump(d) { a.currentTime = Math.min(Math.max(0, a.currentTime + d), a.duration || 1e9); }
+document.getElementById("back").onclick = () => jump(-SKIP);
+document.getElementById("fwd").onclick = () => jump(SKIP);
+document.getElementById("play").onclick = () => a.paused ? a.play() : a.pause();
+
+let sp = 0;
+document.getElementById("speed").onclick = e => {
+  sp = (sp + 1) % SPEEDS.length; a.playbackRate = SPEEDS[sp];
+  e.currentTarget.textContent = "Speed: " + SPEEDS[sp] + "x";
+};
+
+let dragging = false;
+seek.addEventListener("input", () => { dragging = true; document.getElementById("cur").textContent = fmt(seek.value); });
+seek.addEventListener("change", () => { a.currentTime = +seek.value; dragging = false; });
+
+function paint() {
+  if (!dragging) seek.value = a.currentTime;
+  document.getElementById("cur").textContent = fmt(a.currentTime);
+  let on = 0; PARTS.forEach(([, t], i) => { if (a.currentTime >= t - 0.05) on = i; });
+  partsEl.querySelectorAll(".part").forEach((b, i) => b.classList.toggle("on", i === on));
+}
+a.addEventListener("timeupdate", () => { paint(); localStorage.setItem(KEY, a.currentTime.toFixed(1)); });
+a.addEventListener("loadedmetadata", () => {
+  seek.max = a.duration; document.getElementById("dur").textContent = fmt(a.duration);
+  const saved = +localStorage.getItem(KEY);
+  if (saved > 2 && saved < a.duration - 2) a.currentTime = saved;
+  paint();
+});
+a.addEventListener("ended", () => localStorage.removeItem(KEY));
+const setBtn = () => {
+  document.getElementById("pi").innerHTML = a.paused ? "&#9654;" : "&#10074;&#10074;";
+  document.getElementById("pl").textContent = a.paused ? "Play" : "Pause";
+};
+a.addEventListener("play", setBtn); a.addEventListener("pause", setBtn);
+
+if ("mediaSession" in navigator) {
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: "Test briefing", artist: "Meeting briefing",
+    artwork: [{ src: "icon.png", sizes: "512x512", type: "image/png" }]
+  });
+  const ms = navigator.mediaSession, set = (k, f) => { try { ms.setActionHandler(k, f); } catch (e) {} };
+  set("play", () => a.play());
+  set("pause", () => a.pause());
+  set("seekbackward", d => jump(-(d && d.seekOffset || SKIP)));
+  set("seekforward", d => jump(d && d.seekOffset || SKIP));
+  set("seekto", d => { a.currentTime = d.seekTime; });
+}
+</script>
+</body>
+</html>
