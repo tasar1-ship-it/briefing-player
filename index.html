@@ -49,9 +49,9 @@
   <div class="time"><span id="cur">0:00</span><span id="dur">1:10</span></div>
 
   <div class="controls">
-    <button class="ctl" id="back" aria-label="Back 15 seconds"><b>&#8634;</b><span>Back 15 s</span></button>
+    <button class="ctl" id="back" aria-label="Back 10 seconds"><b>&#8634;</b><span>Back 10 s</span></button>
     <button class="ctl play" id="play" aria-label="Play"><b id="pi">&#9654;</b><span id="pl">Play</span></button>
-    <button class="ctl" id="fwd" aria-label="Forward 15 seconds"><b>&#8635;</b><span>Forward 15 s</span></button>
+    <button class="ctl" id="fwd" aria-label="Forward 10 seconds"><b>&#8635;</b><span>Forward 10 s</span></button>
   </div>
 
   <button class="speed" id="speed">Speed: 1x</button>
@@ -67,7 +67,7 @@ const PARTS = [
   ["Start", 0], ["Marker 1", 6.39], ["Marker 2", 12.46], ["Marker 3", 18.88], ["Marker 4", 25.65],
   ["Marker 5", 32.22], ["Marker 6", 38.63], ["Marker 7", 46.69], ["Marker 8", 56.06], ["End", 68.28]
 ];
-const SKIP = 15, SPEEDS = [1, 1.25, 1.5], KEY = "briefing-test-pos";
+const SKIP = 10, SPEEDS = [1, 1.25, 1.5], KEY = "briefing-test-pos";
 const a = document.getElementById("a"), seek = document.getElementById("seek");
 const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 
@@ -132,8 +132,8 @@ if ("mediaSession" in navigator) {
   const ms = navigator.mediaSession, set = (k, f) => { try { ms.setActionHandler(k, f); } catch (e) {} };
   set("play", () => a.play());
   set("pause", () => a.pause());
-  set("seekbackward", d => jump(-(d && d.seekOffset || SKIP)));
-  set("seekforward", d => jump(d && d.seekOffset || SKIP));
+  set("seekbackward", d => jump(-SKIP));
+  set("seekforward", d => jump(SKIP));
   set("seekto", d => { a.currentTime = d.seekTime; });
 }
 </script>
