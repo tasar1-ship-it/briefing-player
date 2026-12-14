@@ -75,11 +75,21 @@ const partsEl = document.getElementById("parts");
 PARTS.forEach(([name, t], i) => {
   const b = document.createElement("button");
   b.className = "part"; b.textContent = name; b.dataset.i = i;
-  b.onclick = () => { a.currentTime = t; if (a.paused) a.play(); };
+  b.onclick = () => seekTo(t, true);
   partsEl.appendChild(b);
 });
 
-function jump(d) { a.currentTime = Math.min(Math.max(0, a.currentTime + d), a.duration || 1e9); }
+// iOS can drop a seek made before the audio's metadata has loaded, so wait for it first.
+let pendingSeek = null, skipResume = false;
+function seekTo(t, andPlay) {
+  if (a.readyState >= 1) { a.currentTime = t; }
+  else { pendingSeek = t; a.load(); }
+  if (andPlay && a.paused) a.play();
+}
+a.addEventListener("loadedmetadata", () => {
+  if (pendingSeek !== null) { a.currentTime = pendingSeek; pendingSeek = null; skipResume = true; }
+});
+function jump(d) { seekTo(Math.min(Math.max(0, a.currentTime + d), a.duration || 1e9), false); }
 document.getElementById("back").onclick = () => jump(-SKIP);
 document.getElementById("fwd").onclick = () => jump(SKIP);
 document.getElementById("play").onclick = () => a.paused ? a.play() : a.pause();
@@ -104,7 +114,7 @@ a.addEventListener("timeupdate", () => { paint(); localStorage.setItem(KEY, a.cu
 a.addEventListener("loadedmetadata", () => {
   seek.max = a.duration; document.getElementById("dur").textContent = fmt(a.duration);
   const saved = +localStorage.getItem(KEY);
-  if (saved > 2 && saved < a.duration - 2) a.currentTime = saved;
+  if (!skipResume && saved > 2 && saved < a.duration - 2) a.currentTime = saved;
   paint();
 });
 a.addEventListener("ended", () => localStorage.removeItem(KEY));
